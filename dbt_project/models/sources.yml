@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: market
+    description: Donnees de marche brutes chargees depuis Parquet.
+    tables:
+      - name: daily_prices
+        description: Prix quotidiens par symbole et date.

@@ -1,0 +1,17 @@
+name: financial_data
+version: '1.0.0'
+config-version: 2
+profile: financial_data
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages", "logs"]
+
+models:
+  financial_data:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table

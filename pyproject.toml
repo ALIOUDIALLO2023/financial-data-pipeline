@@ -1,0 +1,12 @@
+[project]
+name = "financial-data-pipeline"
+version = "0.1.0"
+description = "Reproducible market and macroeconomic data pipeline for quantitative finance"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints/
+
+# Data
+*.duckdb
+*.duckdb.wal
+data/raw/*
+data/processed/*
+data/quarantine/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/quarantine/.gitkeep
+
+# dbt
+.dbt/
+dbt_project/target/
+dbt_project/logs/
+
+# Reports and IDE
+reports/*.html
+.pytest_cache/
+.vscode/

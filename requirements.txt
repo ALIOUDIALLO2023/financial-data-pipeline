@@ -1,0 +1,14 @@
+pandas>=2.2,<3.0
+polars>=1.30,<3.0
+numpy>=2.0,<3.0
+pyarrow>=18.0,<27.0
+duckdb>=1.2,<3.0
+dbt-core>=1.9,<2.0
+dbt-duckdb>=1.9,<2.0
+yfinance>=0.2
+fredapi>=0.5
+python-dotenv>=1.0
+pandera>=0.20
+PyYAML>=6.0
+pytest>=8.0
+jupyter>=1.1

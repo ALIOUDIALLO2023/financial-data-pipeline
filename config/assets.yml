@@ -1,0 +1,31 @@
+assets:
+  - symbol: XIU.TO
+    name: iShares S&P/TSX 60 Index ETF
+    currency: CAD
+  - symbol: VCN.TO
+    name: Vanguard FTSE Canada All Cap Index ETF
+    currency: CAD
+  - symbol: ZAG.TO
+    name: BMO Aggregate Bond Index ETF
+    currency: CAD
+  - symbol: XEQT.TO
+    name: iShares Core Equity ETF Portfolio
+    currency: CAD
+  - symbol: SHOP.TO
+    name: Shopify
+    currency: CAD
+  - symbol: RY.TO
+    name: Royal Bank of Canada
+    currency: CAD
+  - symbol: TD.TO
+    name: Toronto-Dominion Bank
+    currency: CAD
+  - symbol: XQQ.TO
+    name: iShares Nasdaq 100 Index ETF
+    currency: CAD
+  - symbol: SPY
+    name: SPDR S&P 500 ETF Trust
+    currency: USD
+  - symbol: TLT
+    name: iShares 20+ Year Treasury Bond ETF
+    currency: USD

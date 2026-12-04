@@ -1,0 +1,91 @@
+from pathlib import Path
+
+import pandas as pd
+
+from src.config import (
+    PROCESSED_DATA_DIR,
+    QUARANTINE_DATA_DIR,
+    RAW_DATA_DIR,
+)
+
+
+REQUIRED_COLUMNS = [
+    "date",
+    "symbol",
+    "name",
+    "currency",
+    "source",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+]
+
+
+def validate_and_split(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    missing = set(REQUIRED_COLUMNS) - set(frame.columns)
+    if missing:
+        raise ValueError(f"Missing required columns: {', '.join(sorted(missing))}")
+
+    clean = frame[REQUIRED_COLUMNS].copy()
+    clean["date"] = pd.to_datetime(clean["date"], utc=True, errors="coerce")
+
+    invalid = pd.Series(False, index=clean.index)
+    invalid |= clean["date"].isna()
+
+    text_columns = ["symbol", "name", "currency", "source"]
+    for column in text_columns:
+        invalid |= clean[column].isna() | clean[column].astype(str).str.strip().eq("")
+
+    numeric_columns = ["open", "high", "low", "close"]
+    for column in numeric_columns:
+        clean[column] = pd.to_numeric(clean[column], errors="coerce")
+        invalid |= clean[column].isna() | clean[column].le(0)
+
+    clean["volume"] = pd.to_numeric(clean["volume"], errors="coerce")
+    invalid |= clean["volume"].isna() | clean["volume"].lt(0)
+
+    valid_ohlc = (
+        clean["high"].ge(clean["low"])
+        & clean["high"].ge(clean["open"])
+        & clean["high"].ge(clean["close"])
+        & clean["low"].le(clean["open"])
+        & clean["low"].le(clean["close"])
+    )
+    invalid |= ~valid_ohlc
+
+    duplicates = clean.duplicated(["date", "symbol"], keep="first")
+    invalid |= duplicates
+
+    valid = clean.loc[~invalid].copy()
+    invalid_rows = clean.loc[invalid].copy()
+
+    valid = valid.sort_values(["symbol", "date"]).reset_index(drop=True)
+    invalid_rows = invalid_rows.sort_values(["symbol", "date"], na_position="last").reset_index(drop=True)
+
+    return valid, invalid_rows
+
+
+def export_market_data(
+    input_path: str | Path,
+    processed_directory: str | Path = PROCESSED_DATA_DIR,
+    quarantine_directory: str | Path = QUARANTINE_DATA_DIR,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    source = Path(input_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Raw market data not found: {source}")
+
+    raw = pd.read_parquet(source)
+    valid, invalid = validate_and_split(raw)
+
+    processed = Path(processed_directory)
+    quarantine = Path(quarantine_directory)
+    processed.mkdir(parents=True, exist_ok=True)
+    quarantine.mkdir(parents=True, exist_ok=True)
+
+    valid.to_parquet(processed / "daily_market_processed.parquet", index=False)
+    if not invalid.empty:
+        invalid.to_parquet(quarantine / "daily_market_rejected.parquet", index=False)
+
+    return valid, invalid

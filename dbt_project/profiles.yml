@@ -1,0 +1,7 @@
+financial_data:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/financial_data.duckdb
+      threads: 4
