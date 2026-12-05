@@ -1,9 +1,9 @@
 # IT-03 - Calcul des indicateurs financiers et quantitatifs
 
-- **Statut :** En cours
+- **Statut :** Validé
 - **Durée cible :** 3 à 4 jours
 - **Date de début :** 2026-12-04
-- **Date de fin prévue :** À définir
+- **Date de fin :** 2026-12-04
 - **Branche :** `feature/IT-03-indicators`
 
 ## Objectif métier
@@ -45,11 +45,11 @@ Enrichir la table macro-marché issue d'IT-02 avec des métriques quantitatives 
 
 ## Critères d’acceptation
 
-- [ ] Tous les calculs sont cloisonnés par symbole (aucun mélange entre symboles).
-- [ ] Le tri chronologique ascendant est garanti avant tout calcul glissant.
-- [ ] La première valeur de rendement pour chaque symbole est explicitement `NaN` ou nulle sans fausser les lignes suivantes.
-- [ ] La volatilité annualisée utilise le facteur standard $\sqrt{252}$.
-- [ ] Aucune valeur future n'est utilisée pour évaluer le jour $t$.
-- [ ] La table finale conserve les 181 lignes d'origine avec les nouvelles colonnes d'indicateurs.
-- [ ] Les tests automatisés passent à 100 %.
-- [ ] Le fichier `market_indicators.parquet` est ignoré par Git.
+- [x] Tous les calculs sont cloisonnés par symbole (aucun mélange entre symboles).
+- [x] Le tri chronologique ascendant est garanti avant tout calcul glissant.
+- [x] La première valeur de rendement pour chaque symbole est explicitement `NaN` ou nulle sans fausser les lignes suivantes.
+- [x] La volatilité annualisée utilise le facteur standard $\sqrt{252}$.
+- [x] Aucune valeur future n'est utilisée pour évaluer le jour $t$.
+- [x] La table finale conserve les 181 lignes d'origine avec les nouvelles colonnes d'indicateurs.
+- [x] Les tests automatisés passent à 100 %.
+- [x] Le fichier `market_indicators.parquet` est ignoré par Git.

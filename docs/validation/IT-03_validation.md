@@ -2,7 +2,7 @@
 
 - **Date :** 2026-12-04
 - **Validateur :** Mohamed Aliou Diallo
-- **Version ou commit :** À compléter
+- **Version ou commit :** `5b0b1ff` (IT-03)
 - **Statut final :** Validé techniquement
 
 ## Livrables vérifiés
@@ -56,4 +56,4 @@ python src/run_indicators_pipeline.py
 - [ ] Demander une correction
 - [ ] Conserver pour l'itération suivante
 
-La fusion Git et le numéro de commit restent à renseigner après revue et intégration de la branche.
+La branche IT-03 a été intégrée à `main` par fast-forward au commit `5b0b1ff`.
