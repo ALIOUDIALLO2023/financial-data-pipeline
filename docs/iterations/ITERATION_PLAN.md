@@ -5,7 +5,7 @@
 | IT-01 | Ingérer un échantillon limité | Parquet brut horodaté | 3 actifs valides | Validé |
 | IT-02 | Intégrer les données économiques | Série FRED fusionnée aux marchés | Aucun usage futur | Validé |
 | IT-03 | Calculer les indicateurs | Rendements et volatilités roulantes | Résultats contrôlés | Validé |
-| IT-04 | Charger dans DuckDB/dbt | Modèles staging, intermédiaire et marts | Tests dbt verts | Planifié |
+| IT-04 | Charger dans DuckDB/dbt | Modèles staging, intermédiaire et marts | Tests dbt verts | En cours |
 | IT-05 | Automatiser le pipeline | Pipeline bout en bout | Une commande produit tous les livrables | Planifié |
 | IT-06 | Mettre en CI | GitHub Actions | Tests exécutés à chaque modification | Planifié |
 

@@ -2,7 +2,40 @@ version: 2
 
 sources:
   - name: market
-    description: Donnees de marche brutes chargees depuis Parquet.
+    description: Donnees de marche et indicateurs charges depuis Parquet.
+    meta:
+      external_location: "read_parquet('data/processed/market_indicators.parquet')"
     tables:
-      - name: daily_prices
-        description: Prix quotidiens par symbole et date.
+      - name: market_indicators
+        description: Prix quotidiens, indicateurs quantitatifs et taux DGS10.
+        columns:
+          - name: date
+            description: Date de marche en UTC.
+          - name: symbol
+            description: Symbole de l'actif.
+          - name: name
+            description: Nom de l'actif.
+          - name: currency
+            description: Devise de cotation.
+          - name: close
+            description: Prix de cloture.
+          - name: volume
+            description: Volume negocie.
+          - name: dgs10_value
+            description: Rendement annuel DGS10 en pourcentage.
+          - name: simple_return
+            description: Rendement simple quotidien.
+          - name: log_return
+            description: Rendement logarithmique quotidien.
+          - name: volatility_20d
+            description: Volatilite annualisee sur 20 seances.
+          - name: volatility_60d
+            description: Volatilite annualisee sur 60 seances.
+          - name: sma_20
+            description: Moyenne mobile simple sur 20 seances.
+          - name: sma_50
+            description: Moyenne mobile simple sur 50 seances.
+          - name: risk_free_daily
+            description: Taux sans risque quotidien en valeur decimale.
+          - name: excess_return
+            description: Rendement simple excedant le taux sans risque quotidien.

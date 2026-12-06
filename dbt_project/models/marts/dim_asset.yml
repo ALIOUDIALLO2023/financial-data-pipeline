@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: dim_asset
+    description: Dimension des actifs suivis par le pipeline.
+    columns:
+      - name: symbol
+        data_tests:
+          - not_null
+          - unique
+      - name: name
+        data_tests:
+          - not_null
+      - name: currency
+        data_tests:
+          - not_null

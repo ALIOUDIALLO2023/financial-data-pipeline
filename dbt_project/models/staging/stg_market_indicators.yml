@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_market_indicators
+    description: Donnees IT-03 typees et exposees au grain date-symbole.
+    columns:
+      - name: date
+        data_tests:
+          - not_null
+      - name: symbol
+        data_tests:
+          - not_null
+      - name: close
+        data_tests:
+          - not_null

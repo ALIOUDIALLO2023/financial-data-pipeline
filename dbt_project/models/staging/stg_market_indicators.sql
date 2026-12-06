@@ -1,0 +1,23 @@
+select
+    cast(date as timestamp with time zone) as date,
+    cast(symbol as varchar) as symbol,
+    cast(name as varchar) as name,
+    cast(currency as varchar) as currency,
+    cast(source as varchar) as source,
+    cast(open as double) as open,
+    cast(high as double) as high,
+    cast(low as double) as low,
+    cast(close as double) as close,
+    cast(volume as bigint) as volume,
+    cast(series_id as varchar) as series_id,
+    cast(dgs10_value as double) as dgs10_value,
+    cast(fred_source as varchar) as fred_source,
+    cast(simple_return as double) as simple_return,
+    cast(log_return as double) as log_return,
+    cast(volatility_20d as double) as volatility_20d,
+    cast(volatility_60d as double) as volatility_60d,
+    cast(sma_20 as double) as sma_20,
+    cast(sma_50 as double) as sma_50,
+    cast(risk_free_daily as double) as risk_free_daily,
+    cast(excess_return as double) as excess_return
+from {{ source('market', 'market_indicators') }}

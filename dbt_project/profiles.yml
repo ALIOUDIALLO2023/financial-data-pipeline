@@ -3,5 +3,5 @@ financial_data:
   outputs:
     dev:
       type: duckdb
-      path: ../data/financial_data.duckdb
+      path: data/financial_data.duckdb
       threads: 4

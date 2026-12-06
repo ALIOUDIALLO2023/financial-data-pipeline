@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: fct_daily_market_indicators
+    description: Faits quotidiens des prix et indicateurs par actif.
+    columns:
+      - name: date
+        data_tests:
+          - not_null
+      - name: symbol
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: symbol
+      - name: close
+        data_tests:
+          - not_null

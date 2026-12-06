@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: int_market_indicators
+    description: Couche intermediaire au grain unique date-symbole.
+    tests:
+      - unique:
+          column_name: "date || '|' || symbol"
+    columns:
+      - name: date
+        data_tests:
+          - not_null
+      - name: symbol
+        data_tests:
+          - not_null

@@ -1,0 +1,23 @@
+select
+    date,
+    symbol,
+    name,
+    currency,
+    source,
+    open,
+    high,
+    low,
+    close,
+    volume,
+    series_id,
+    dgs10_value,
+    fred_source,
+    simple_return,
+    log_return,
+    volatility_20d,
+    volatility_60d,
+    sma_20,
+    sma_50,
+    risk_free_daily,
+    excess_return
+from {{ ref('stg_market_indicators') }}
