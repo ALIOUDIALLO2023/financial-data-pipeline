@@ -2,7 +2,7 @@
 
 - **Date :** 2026-12-05
 - **Validateur :** Mohamed Aliou Diallo
-- **Version ou commit :** À compléter
+- **Version ou commit :** `104a09f` (IT-04)
 - **Statut final :** Validé techniquement
 
 ## Livrables vérifiés
@@ -58,4 +58,4 @@ python -m pytest -q
 - [ ] Demander une correction
 - [ ] Conserver pour l'itération suivante
 
-La fusion Git et le numéro de commit restent à renseigner après revue et intégration de la branche.
+La branche IT-04 a été intégrée à `main` par fast-forward au commit `104a09f`.
