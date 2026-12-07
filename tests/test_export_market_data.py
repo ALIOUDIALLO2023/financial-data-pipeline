@@ -51,6 +51,18 @@ def test_validate_and_split_rejects_missing_symbol():
     assert len(invalid) == 1
 
 
+@pytest.mark.parametrize("column", ["open", "high", "low", "close", "volume"])
+def test_validate_and_split_rejects_infinite_numbers(column):
+    frame = valid_frame()
+    frame[column] = frame[column].astype(float)
+    frame.loc[0, column] = float("inf")
+
+    valid, invalid = validate_and_split(frame)
+
+    assert len(valid) == 1
+    assert len(invalid) == 1
+
+
 def test_export_market_data_round_trip(tmp_path: Path):
     source = tmp_path / "raw.parquet"
     processed = tmp_path / "processed"
@@ -69,3 +81,24 @@ def test_export_market_data_round_trip(tmp_path: Path):
 def test_export_market_data_requires_source(tmp_path: Path):
     with pytest.raises(FileNotFoundError):
         export_market_data(tmp_path / "missing.parquet")
+
+
+def test_quality_summary_flags_duplicates_gaps_and_large_moves():
+    from src.export_market_data import summarize_market_quality
+
+    frame = valid_frame()
+    frame.loc[1, ["date", "open", "high", "low", "close"]] = [
+        "2025-01-06", 130.0, 132.0, 129.0, 131.0
+    ]
+    frame = pd.concat([frame, frame.iloc[[1]]], ignore_index=True)
+    valid, invalid = validate_and_split(frame)
+
+    summary = summarize_market_quality(frame, valid, invalid)
+
+    assert summary["raw_rows"] == 3
+    assert summary["valid_rows"] == 2
+    assert summary["rejected_rows"] == 1
+    assert summary["duplicate_rows"] == 1
+    assert summary["missing_weekdays_by_symbol"] == {"RY.TO": ["2025-01-03"]}
+    assert summary["large_price_moves"][0]["symbol"] == "RY.TO"
+    assert summary["large_price_moves"][0]["date"] == "2025-01-06"

@@ -10,6 +10,7 @@ venv/
 *.ipynb_checkpoints/
 
 # Data
+backups/
 *.duckdb
 *.duckdb.wal
 data/raw/*
@@ -26,5 +27,9 @@ dbt_project/logs/
 
 # Reports and IDE
 reports/*.html
+reports/*.json
+reports/*.json.tmp
+reports/*.log
+reports/*.log.*
 .pytest_cache/
 .vscode/

@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 import pytest
 
@@ -43,6 +45,7 @@ def install_pipeline_mocks(monkeypatch, tmp_path, calls):
     monkeypatch.setattr(pipeline, "PROCESSED_DATA_DIR", processed_directory)
     monkeypatch.setattr(pipeline, "QUARANTINE_DATA_DIR", quarantine_directory)
     monkeypatch.setattr(pipeline, "RAW_FRED_DIRECTORY", fred_directory)
+    monkeypatch.setattr(pipeline, "REPORTS_DIR", tmp_path / "reports")
     monkeypatch.setattr(pipeline, "load_assets", lambda path: calls.append("assets") or [
         Asset("RY.TO", "Royal Bank", "CAD")
     ])
@@ -124,6 +127,11 @@ def test_run_full_pipeline_executes_steps_in_order(monkeypatch, tmp_path):
     assert result.macro_market_rows == 1
     assert result.indicator_rows == 1
     assert (tmp_path / "processed" / "market_indicators.parquet").is_file()
+    report_path = tmp_path / "reports" / "market_quality_latest.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["valid_rows"] == 1
+    assert report["requested_start_date"] == "2025-01-01"
+    assert report_path in result.output_paths
 
 
 def test_run_full_pipeline_stops_after_market_ingestion_failure(monkeypatch, tmp_path):
@@ -229,16 +237,22 @@ def test_run_full_pipeline_rejects_invalid_date_range_before_ingestion(monkeypat
     assert calls == []
 
 
-def test_main_returns_nonzero_and_reports_failed_step(monkeypatch, capsys):
+def test_main_returns_nonzero_and_reports_failed_step(monkeypatch, capsys, tmp_path):
     def fail_pipeline():
-        raise pipeline.PipelineStepError("Run dbt build failed: exit status 1")
+        raise pipeline.PipelineStepError("secret-value", step_name="Run dbt build")
 
     monkeypatch.setattr(pipeline, "run_full_pipeline", fail_pipeline)
+    monkeypatch.setattr(pipeline, "REPORTS_DIR", tmp_path)
 
     exit_code = pipeline.main()
+    log = (tmp_path / "pipeline.log").read_text(encoding="utf-8")
 
     assert exit_code == 1
-    assert "Run dbt build failed" in capsys.readouterr().err
+    error_output = capsys.readouterr().err
+    assert "Run dbt build" in error_output
+    assert "secret-value" not in error_output
+    assert "Pipeline failed" in log
+    assert "secret-value" not in log
 
 
 def test_main_prints_pipeline_summary(monkeypatch, capsys, tmp_path):
@@ -251,6 +265,7 @@ def test_main_prints_pipeline_summary(monkeypatch, capsys, tmp_path):
         output_paths=(tmp_path / "market_indicators.parquet",),
     )
     monkeypatch.setattr(pipeline, "run_full_pipeline", lambda: result)
+    monkeypatch.setattr(pipeline, "REPORTS_DIR", tmp_path / "reports")
 
     exit_code = pipeline.main()
     output = capsys.readouterr().out
@@ -259,3 +274,21 @@ def test_main_prints_pipeline_summary(monkeypatch, capsys, tmp_path):
     assert "market_rows=12" in output
     assert "quarantined_rows=1" in output
     assert f"output={tmp_path / 'market_indicators.parquet'}" in output
+
+
+def test_main_logs_failing_step_without_sensitive_exception(monkeypatch, capsys, tmp_path):
+    def fail_operation():
+        raise RuntimeError("api-key-in-error")
+
+    def fail_pipeline():
+        return pipeline._run_step("Ingest FRED data", fail_operation)
+
+    monkeypatch.setattr(pipeline, "run_full_pipeline", fail_pipeline)
+    monkeypatch.setattr(pipeline, "REPORTS_DIR", tmp_path)
+
+    assert pipeline.main() == 1
+    error_output = capsys.readouterr().err
+    log = (tmp_path / "pipeline.log").read_text(encoding="utf-8")
+    assert "Ingest FRED data" in error_output
+    assert "Step failed: Ingest FRED data; error type: RuntimeError" in log
+    assert "api-key-in-error" not in error_output + log
