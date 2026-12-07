@@ -7,7 +7,9 @@
 | IT-03 | Calculer les indicateurs | Rendements et volatilités roulantes | Résultats contrôlés | Validé |
 | IT-04 | Charger dans DuckDB/dbt | Modèles staging, intermédiaire et marts | Tests dbt verts | Validé |
 | IT-05 | Automatiser le pipeline | Pipeline bout en bout | Une commande produit tous les livrables | Validé |
-| IT-06 | Mettre en CI | GitHub Actions | Tests exécutés à chaque modification | Planifié |
+| IT-06 | Mettre en CI | GitHub Actions | Tests exécutés sur les pull requests et les changements de `main` | Validé |
+
+Les résultats et limites d'IT-06 sont consignés dans le [rapport de validation](../validation/IT-06_validation.md).
 
 ## Principe
 
