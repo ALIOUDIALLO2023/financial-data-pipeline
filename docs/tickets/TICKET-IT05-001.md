@@ -1,7 +1,7 @@
 # TICKET-IT05-001 - Orchestrer les étapes existantes
 
 - **Itération :** IT-05
-- **Statut :** À faire
+- **Statut :** Validé localement; intégration en attente
 - **Priorité :** Haute
 - **Dépendances :** IT-01 à IT-04 intégrées dans `main`
 - **Issue GitHub :** [#4 - Orchestrer les étapes existantes](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/4)
@@ -22,13 +22,13 @@ Créer un point d'entrée unique qui coordonne les modules d'ingestion, de valid
 
 ## Critères d'acceptation
 
-- [ ] Le point d'entrée est `src/run_full_pipeline.py` et peut être lancé depuis la racine du dépôt.
-- [ ] Les étapes sont appelées dans l'ordre documenté et réutilisent les fonctions existantes.
-- [ ] Les chemins d'entrée et de sortie viennent des paramètres/configuration partagés, sans chemin absolu local.
-- [ ] Une étape échouée empêche l'exécution des suivantes.
-- [ ] Les erreurs identifient l'étape en échec et se terminent avec un code de sortie non nul.
-- [ ] `dbt debug` et `dbt build` sont exécutés avec `dbt_project` et `profiles` configurés.
-- [ ] Une exécution réussie retourne ou affiche un résumé concis des lignes produites et des sorties.
+- [x] Le point d'entrée est `src/run_full_pipeline.py` et peut être lancé depuis la racine du dépôt.
+- [x] Les étapes sont appelées dans l'ordre documenté et réutilisent les fonctions existantes.
+- [x] Les chemins d'entrée et de sortie viennent des paramètres/configuration partagés, sans chemin absolu local.
+- [x] Une étape échouée empêche l'exécution des suivantes.
+- [x] Les erreurs identifient l'étape en échec et se terminent avec un code de sortie non nul.
+- [x] `dbt debug` et `dbt build` sont exécutés avec `dbt_project` et `profiles` configurés.
+- [x] Une exécution réussie retourne ou affiche un résumé concis des lignes produites et des sorties.
 
 ## Tests prévus
 
@@ -44,4 +44,4 @@ Créer un point d'entrée unique qui coordonne les modules d'ingestion, de valid
 
 ## Résultat de validation
 
-À compléter après l'implémentation et l'exécution des tests.
+Validé localement le 2026-12-06 : 6 tests ciblés et 51 tests dans la suite complète passent. Les tests simulent les frontières réseau et dbt; la démonstration réelle avec les API et les fichiers locaux reste couverte par TICKET-IT05-003.

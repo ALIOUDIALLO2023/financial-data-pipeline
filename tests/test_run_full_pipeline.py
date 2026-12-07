@@ -1,0 +1,201 @@
+import pandas as pd
+import pytest
+
+import src.run_full_pipeline as pipeline
+from src.load_assets import Asset
+
+
+def market_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "date": [pd.Timestamp("2025-01-02", tz="UTC")],
+            "symbol": ["RY.TO"],
+            "name": ["Royal Bank"],
+            "currency": ["CAD"],
+            "source": ["yfinance"],
+            "open": [100.0],
+            "high": [102.0],
+            "low": [99.0],
+            "close": [101.0],
+            "volume": [1000],
+        }
+    )
+
+
+def fred_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "date": [pd.Timestamp("2025-01-02", tz="UTC")],
+            "series_id": ["DGS10"],
+            "value": [4.2],
+            "source": ["FRED"],
+        }
+    )
+
+
+def install_pipeline_mocks(monkeypatch, tmp_path, calls):
+    raw_directory = tmp_path / "raw"
+    processed_directory = tmp_path / "processed"
+    quarantine_directory = tmp_path / "quarantine"
+    fred_directory = raw_directory / "fred"
+
+    monkeypatch.setattr(pipeline, "RAW_DATA_DIR", raw_directory)
+    monkeypatch.setattr(pipeline, "PROCESSED_DATA_DIR", processed_directory)
+    monkeypatch.setattr(pipeline, "QUARANTINE_DATA_DIR", quarantine_directory)
+    monkeypatch.setattr(pipeline, "RAW_FRED_DIRECTORY", fred_directory)
+    monkeypatch.setattr(pipeline, "load_assets", lambda path: calls.append("assets") or [
+        Asset("RY.TO", "Royal Bank", "CAD")
+    ])
+
+    def fake_fetch_assets(assets, start_date, end_date, raw_directory):
+        calls.append("market")
+        assert assets == [Asset("RY.TO", "Royal Bank", "CAD")]
+        assert start_date == "2025-01-01"
+        assert end_date == "2025-01-31"
+        assert raw_directory == tmp_path / "raw"
+        return market_frame()
+
+    def fake_export_market_data(input_path):
+        calls.append("validate_market")
+        assert input_path == tmp_path / "raw" / "daily_market_raw.parquet"
+        return market_frame(), pd.DataFrame()
+
+    def fake_fred_ingestion(start_date, end_date):
+        calls.append("fred")
+        assert (start_date, end_date) == ("2025-01-01", "2025-01-31")
+        return fred_frame()
+
+    def fake_merge(market, fred):
+        calls.append("merge")
+        assert len(market) == 1
+        assert len(fred) == 1
+        merged = market.assign(
+            series_id="DGS10",
+            dgs10_value=4.2,
+            fred_source="FRED",
+        )
+        return merged, processed_directory / "macro_market.parquet"
+
+    def fake_compute_indicators(macro_market):
+        calls.append("indicators")
+        assert len(macro_market) == 1
+        return macro_market.assign(simple_return=0.01)
+
+    def fake_subprocess_run(command, cwd, check):
+        calls.append(command[1])
+        assert command == [
+            "dbt",
+            command[1],
+            "--project-dir",
+            "dbt_project",
+            "--profiles-dir",
+            "dbt_project",
+        ]
+        assert cwd == pipeline.PROJECT_ROOT
+        assert check is True
+
+    monkeypatch.setattr(pipeline, "fetch_assets", fake_fetch_assets)
+    monkeypatch.setattr(pipeline, "export_market_data", fake_export_market_data)
+    monkeypatch.setattr(pipeline, "run_fred_ingestion", fake_fred_ingestion)
+    monkeypatch.setattr(pipeline, "export_macro_market", fake_merge)
+    monkeypatch.setattr(pipeline, "compute_indicators", fake_compute_indicators)
+    monkeypatch.setattr(pipeline.subprocess, "run", fake_subprocess_run)
+
+
+def test_run_full_pipeline_executes_steps_in_order(monkeypatch, tmp_path):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    result = pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert calls == [
+        "assets",
+        "market",
+        "validate_market",
+        "fred",
+        "merge",
+        "indicators",
+        "debug",
+        "build",
+    ]
+    assert result.market_rows == 1
+    assert result.quarantined_rows == 0
+    assert result.fred_rows == 1
+    assert result.macro_market_rows == 1
+    assert result.indicator_rows == 1
+    assert (tmp_path / "processed" / "market_indicators.parquet").is_file()
+
+
+def test_run_full_pipeline_stops_after_market_ingestion_failure(monkeypatch, tmp_path):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    def fail_market(*args, **kwargs):
+        calls.append("market")
+        raise ConnectionError("network unavailable")
+
+    monkeypatch.setattr(pipeline, "fetch_assets", fail_market)
+
+    with pytest.raises(pipeline.PipelineStepError, match="Ingest market data.*network unavailable"):
+        pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert calls == ["assets", "market"]
+
+
+def test_run_full_pipeline_stops_after_dbt_debug_failure(monkeypatch, tmp_path):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    def fail_dbt_debug(command, cwd, check):
+        calls.append(command[1])
+        raise pipeline.subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(pipeline.subprocess, "run", fail_dbt_debug)
+
+    with pytest.raises(pipeline.PipelineStepError, match="Run dbt debug"):
+        pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert calls[-1] == "debug"
+    assert "build" not in calls
+
+
+def test_run_full_pipeline_rejects_invalid_date_range_before_ingestion(monkeypatch, tmp_path):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    with pytest.raises(pipeline.PipelineStepError, match="Resolve and validate date range"):
+        pipeline.run_full_pipeline("2025-02-01", "2025-01-01")
+
+    assert calls == []
+
+
+def test_main_returns_nonzero_and_reports_failed_step(monkeypatch, capsys):
+    def fail_pipeline():
+        raise pipeline.PipelineStepError("Run dbt build failed: exit status 1")
+
+    monkeypatch.setattr(pipeline, "run_full_pipeline", fail_pipeline)
+
+    exit_code = pipeline.main()
+
+    assert exit_code == 1
+    assert "Run dbt build failed" in capsys.readouterr().err
+
+
+def test_main_prints_pipeline_summary(monkeypatch, capsys, tmp_path):
+    result = pipeline.PipelineResult(
+        market_rows=12,
+        quarantined_rows=1,
+        fred_rows=10,
+        macro_market_rows=12,
+        indicator_rows=12,
+        output_paths=(tmp_path / "market_indicators.parquet",),
+    )
+    monkeypatch.setattr(pipeline, "run_full_pipeline", lambda: result)
+
+    exit_code = pipeline.main()
+    output = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "market_rows=12" in output
+    assert "quarantined_rows=1" in output
+    assert f"output={tmp_path / 'market_indicators.parquet'}" in output

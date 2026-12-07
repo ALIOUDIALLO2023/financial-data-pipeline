@@ -1,0 +1,157 @@
+import os
+import subprocess
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, TypeVar
+
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.compute_indicators import compute_indicators
+from src.config import ASSETS_FILE, PROCESSED_DATA_DIR, QUARANTINE_DATA_DIR, RAW_DATA_DIR
+from src.export_market_data import export_market_data
+from src.ingest_fred import RAW_FRED_DIRECTORY, run_fred_ingestion, validate_date_range
+from src.ingest_market_data import fetch_assets
+from src.load_assets import load_assets
+from src.merge_macro_market import export_macro_market
+
+
+T = TypeVar("T")
+
+
+class PipelineStepError(RuntimeError):
+    """Raised when a pipeline step fails, with the failing step identified."""
+
+
+@dataclass(frozen=True)
+class PipelineResult:
+    market_rows: int
+    quarantined_rows: int
+    fred_rows: int
+    macro_market_rows: int
+    indicator_rows: int
+    output_paths: tuple[Path, ...]
+
+
+def _run_step(step_name: str, operation: Callable[[], T]) -> T:
+    try:
+        return operation()
+    except Exception as exc:
+        raise PipelineStepError(f"Pipeline step '{step_name}' failed: {exc}") from exc
+
+
+def _resolve_date_range(
+    start_date: str | None,
+    end_date: str | None,
+) -> tuple[str, str]:
+    load_dotenv(PROJECT_ROOT / ".env")
+
+    resolved_start = (start_date or os.getenv("DATA_START_DATE") or "2020-01-01").strip()
+    configured_end = end_date if end_date is not None else os.getenv("DATA_END_DATE", "")
+    resolved_end = configured_end.strip() or datetime.now(timezone.utc).date().isoformat()
+    validate_date_range(resolved_start, resolved_end)
+    return resolved_start, resolved_end
+
+
+def run_full_pipeline(
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> PipelineResult:
+    resolved_start, resolved_end = _run_step(
+        "Resolve and validate date range",
+        lambda: _resolve_date_range(start_date, end_date),
+    )
+    assets = _run_step("Load asset configuration", lambda: load_assets(ASSETS_FILE))
+    raw_market = _run_step(
+        "Ingest market data",
+        lambda: fetch_assets(
+            assets,
+            start_date=resolved_start,
+            end_date=resolved_end,
+            raw_directory=RAW_DATA_DIR,
+        ),
+    )
+    market, quarantined = _run_step(
+        "Validate and export market data",
+        lambda: export_market_data(RAW_DATA_DIR / "daily_market_raw.parquet"),
+    )
+    fred = _run_step(
+        "Ingest FRED data",
+        lambda: run_fred_ingestion(resolved_start, resolved_end),
+    )
+    macro_market, macro_market_path = _run_step(
+        "Merge market and FRED data",
+        lambda: export_macro_market(market, fred),
+    )
+    indicators = _run_step(
+        "Calculate financial indicators",
+        lambda: compute_indicators(macro_market),
+    )
+
+    indicators_path = PROCESSED_DATA_DIR / "market_indicators.parquet"
+    indicators_path.parent.mkdir(parents=True, exist_ok=True)
+    _run_step(
+        "Export financial indicators",
+        lambda: indicators.to_parquet(indicators_path, index=False),
+    )
+    _run_step(
+        "Run dbt debug",
+        lambda: subprocess.run(
+            ["dbt", "debug", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
+            cwd=PROJECT_ROOT,
+            check=True,
+        ),
+    )
+    _run_step(
+        "Build dbt models and tests",
+        lambda: subprocess.run(
+            ["dbt", "build", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
+            cwd=PROJECT_ROOT,
+            check=True,
+        ),
+    )
+
+    output_paths = [
+        RAW_DATA_DIR / "daily_market_raw.parquet",
+        PROCESSED_DATA_DIR / "daily_market_processed.parquet",
+        RAW_FRED_DIRECTORY / "dgs10.parquet",
+        macro_market_path,
+        indicators_path,
+    ]
+    if not quarantined.empty:
+        output_paths.append(QUARANTINE_DATA_DIR / "daily_market_rejected.parquet")
+
+    return PipelineResult(
+        market_rows=len(market),
+        quarantined_rows=len(quarantined),
+        fred_rows=len(fred),
+        macro_market_rows=len(macro_market),
+        indicator_rows=len(indicators),
+        output_paths=tuple(output_paths),
+    )
+
+
+def main() -> int:
+    try:
+        result = run_full_pipeline()
+    except PipelineStepError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"market_rows={result.market_rows}")
+    print(f"quarantined_rows={result.quarantined_rows}")
+    print(f"fred_rows={result.fred_rows}")
+    print(f"macro_market_rows={result.macro_market_rows}")
+    print(f"indicator_rows={result.indicator_rows}")
+    for output_path in result.output_paths:
+        print(f"output={output_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
