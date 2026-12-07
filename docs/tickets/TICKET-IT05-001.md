@@ -44,4 +44,4 @@ Créer un point d'entrée unique qui coordonne les modules d'ingestion, de valid
 
 ## Résultat de validation
 
-Validé localement le 2026-12-06 : 6 tests ciblés et 51 tests dans la suite complète passent. Les tests simulent les frontières réseau et dbt; la démonstration réelle avec les API et les fichiers locaux reste couverte par TICKET-IT05-003.
+Validé localement le 2026-12-06 : 12 tests ciblés IT-05 et 57 tests dans la suite complète passent. L'exécution réelle confirme que dbt est résolu depuis l'environnement Python même si son dossier `Scripts` n'est pas dans le `PATH`.

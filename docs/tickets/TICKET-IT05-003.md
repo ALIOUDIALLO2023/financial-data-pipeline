@@ -1,7 +1,7 @@
 # TICKET-IT05-003 - Documenter et valider le pipeline complet
 
 - **Itération :** IT-05
-- **Statut :** À faire
+- **Statut :** Validé localement; intégration en attente
 - **Priorité :** Haute
 - **Dépendances :** TICKET-IT05-001 et TICKET-IT05-002
 - **Issue GitHub :** [#6 - Documenter et valider le pipeline complet](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/6)
@@ -12,13 +12,13 @@ Documenter l'usage de la commande unique et démontrer une exécution réelle du
 
 ## Critères d'acceptation
 
-- [ ] Le README explique l'environnement requis, le fichier `.env` et les paramètres de dates.
-- [ ] Le README donne la commande exacte à lancer depuis la racine du dépôt.
-- [ ] Les sorties produites, les erreurs possibles et les étapes réseau sont expliquées.
-- [ ] Une exécution réelle réussit avec les accès locaux requis.
-- [ ] Les nombres de lignes et symboles aux étapes finales sont consignés dans le rapport IT-05.
-- [ ] `dbt debug`, `dbt build` et pytest passent après l'exécution intégrée.
-- [ ] Le fichier `.env`, les Parquet, la base DuckDB et les artefacts dbt ne sont pas publiés.
+- [x] Le README explique l'environnement requis, le fichier `.env` et les paramètres de dates.
+- [x] Le README donne la commande exacte à lancer depuis la racine du dépôt.
+- [x] Les sorties produites, les erreurs possibles et les étapes réseau sont expliquées.
+- [x] Une exécution réelle réussit avec les accès locaux requis.
+- [x] Les nombres de lignes et symboles aux étapes finales sont consignés dans le rapport IT-05.
+- [x] `dbt debug`, `dbt build` et pytest passent après l'exécution intégrée.
+- [x] Le fichier `.env`, les Parquet, la base DuckDB et les artefacts dbt ne sont pas publiés.
 
 ## Tests prévus
 
@@ -34,4 +34,4 @@ Documenter l'usage de la commande unique et démontrer une exécution réelle du
 
 ## Résultat de validation
 
-À compléter après la démonstration et la revue.
+Validé localement le 2026-12-06 : deux exécutions réelles du 2025-01-01 au 2025-03-31 produisent chacune 606 lignes marché, 61 observations FRED, 606 lignes d'indicateurs et 10 actifs; aucun rejet ni doublon date-symbole. `dbt debug` réussit, `dbt build` passe 19/19 et pytest passe 57 tests.
