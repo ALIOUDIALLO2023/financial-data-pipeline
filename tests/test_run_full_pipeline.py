@@ -83,8 +83,8 @@ def install_pipeline_mocks(monkeypatch, tmp_path, calls):
 
     def fake_subprocess_run(command, cwd, check):
         calls.append(command[1])
-        assert command == [
-            "dbt",
+        assert command[0].lower().endswith(("dbt.exe", "dbt"))
+        assert command[1:] == [
             command[1],
             "--project-dir",
             "dbt_project",

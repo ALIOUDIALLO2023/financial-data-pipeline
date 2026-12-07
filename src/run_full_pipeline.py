@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -58,6 +59,27 @@ def _resolve_date_range(
     return resolved_start, resolved_end
 
 
+def _resolve_dbt_executable() -> str:
+    executable_name = "dbt.exe" if os.name == "nt" else "dbt"
+    executable = shutil.which("dbt")
+    if executable:
+        return executable
+
+    candidate_directories = [
+        Path(sys.prefix) / ("Scripts" if os.name == "nt" else "bin"),
+        Path(sys.executable).parent / ("Scripts" if os.name == "nt" else "bin"),
+        Path(sys.executable).parent,
+    ]
+    for directory in candidate_directories:
+        candidate = directory / executable_name
+        if candidate.is_file():
+            return str(candidate)
+
+    raise FileNotFoundError(
+        "dbt executable was not found on PATH or in the active Python environment"
+    )
+
+
 def run_full_pipeline(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -99,10 +121,11 @@ def run_full_pipeline(
         "Export financial indicators",
         lambda: indicators.to_parquet(indicators_path, index=False),
     )
+    dbt_executable = _run_step("Resolve dbt executable", _resolve_dbt_executable)
     _run_step(
         "Run dbt debug",
         lambda: subprocess.run(
-            ["dbt", "debug", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
+            [dbt_executable, "debug", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
             cwd=PROJECT_ROOT,
             check=True,
         ),
@@ -110,7 +133,7 @@ def run_full_pipeline(
     _run_step(
         "Build dbt models and tests",
         lambda: subprocess.run(
-            ["dbt", "build", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
+            [dbt_executable, "build", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
             cwd=PROJECT_ROOT,
             check=True,
         ),
