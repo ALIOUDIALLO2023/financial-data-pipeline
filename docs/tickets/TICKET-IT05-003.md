@@ -1,7 +1,7 @@
 # TICKET-IT05-003 - Documenter et valider le pipeline complet
 
 - **Itération :** IT-05
-- **Statut :** Validé localement; intégration en attente
+- **Statut :** Validé
 - **Priorité :** Haute
 - **Dépendances :** TICKET-IT05-001 et TICKET-IT05-002
 - **Issue GitHub :** [#6 - Documenter et valider le pipeline complet](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/6)
@@ -34,4 +34,4 @@ Documenter l'usage de la commande unique et démontrer une exécution réelle du
 
 ## Résultat de validation
 
-Validé localement le 2026-12-06 : deux exécutions réelles du 2025-01-01 au 2025-03-31 produisent chacune 606 lignes marché, 61 observations FRED, 606 lignes d'indicateurs et 10 actifs; aucun rejet ni doublon date-symbole. `dbt debug` réussit, `dbt build` passe 19/19 et pytest passe 57 tests.
+Validé le 2026-12-06 et intégré dans `main` via la PR #7 : deux exécutions réelles du 2025-01-01 au 2025-03-31 produisent chacune 606 lignes marché, 61 observations FRED, 606 lignes d'indicateurs et 10 actifs; aucun rejet ni doublon date-symbole. `dbt debug` réussit, `dbt build` passe 19/19 et pytest passe 57 tests.

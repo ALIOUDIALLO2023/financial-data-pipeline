@@ -1,9 +1,9 @@
 # IT-05 - Orchestration du pipeline financier de bout en bout
 
-- **Statut :** En cours
+- **Statut :** Validé
 - **Durée cible :** 3 à 5 jours
 - **Date de début :** 2026-12-06
-- **Date de fin prévue :** À définir
+- **Date de fin :** 2026-12-06
 - **Branche :** `feature/IT-05-pipeline`
 - **Issue GitHub :** [#3 - Orchestrer le pipeline financier de bout en bout](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/3)
 
@@ -76,3 +76,8 @@ Permettre de régénérer les données et les tables analytiques du projet avec 
 1. TICKET-IT05-001 - Créer le point d'entrée et orchestrer les étapes existantes.
 2. TICKET-IT05-002 - Tester la séquence, les erreurs, les répétitions et l'absence de réseau.
 3. TICKET-IT05-003 - Documenter, exécuter et valider le pipeline complet.
+
+## Intégration Git
+
+- Pull Request : [#7 - Orchestrer le pipeline financier de bout en bout](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/pull/7)
+- Commit intégré dans `main` : `4ae619d`

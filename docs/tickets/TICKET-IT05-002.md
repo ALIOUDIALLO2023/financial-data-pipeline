@@ -1,7 +1,7 @@
 # TICKET-IT05-002 - Tester l'orchestration sans appels externes
 
 - **Itération :** IT-05
-- **Statut :** Validé localement; intégration en attente
+- **Statut :** Validé
 - **Priorité :** Haute
 - **Dépendances :** TICKET-IT05-001
 - **Issue GitHub :** [#5 - Tester l'orchestration sans réseau](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/5)
@@ -36,4 +36,4 @@ Vérifier le déroulement complet de l'orchestration de façon déterministe, y 
 
 ## Résultat de validation
 
-Validé localement le 2026-12-06 : 12 tests ciblés IT-05 et 57 tests dans la suite complète passent. Les appels marché, FRED, dbt et les écritures sont simulés ou isolés dans `tmp_path`; deux exécutions produisent le même Parquet sans doublon date-symbole.
+Validé le 2026-12-06 et intégré dans `main` via la PR #7 : 12 tests ciblés IT-05 et 57 tests dans la suite complète passent. Les appels marché, FRED, dbt et les écritures sont simulés ou isolés dans `tmp_path`; deux exécutions produisent le même Parquet sans doublon date-symbole.
