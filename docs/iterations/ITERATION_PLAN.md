@@ -6,7 +6,7 @@
 | IT-02 | Intégrer les données économiques | Série FRED fusionnée aux marchés | Aucun usage futur | Validé |
 | IT-03 | Calculer les indicateurs | Rendements et volatilités roulantes | Résultats contrôlés | Validé |
 | IT-04 | Charger dans DuckDB/dbt | Modèles staging, intermédiaire et marts | Tests dbt verts | Validé |
-| IT-05 | Automatiser le pipeline | Pipeline bout en bout | Une commande produit tous les livrables | Planifié |
+| IT-05 | Automatiser le pipeline | Pipeline bout en bout | Une commande produit tous les livrables | En cours |
 | IT-06 | Mettre en CI | GitHub Actions | Tests exécutés à chaque modification | Planifié |
 
 ## Principe

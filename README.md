@@ -33,35 +33,56 @@ Construire un pipeline reproductible pour :
 - Aucun doublon date-symbole créé.
 - Aucune utilisation d’une observation FRED future.
 
+## Résultats IT-03
+
+- Calcul des rendements simples et logarithmiques, volatilités annualisées, moyennes mobiles et rendements excédentaires.
+- 181 lignes conservées, avec les indicateurs calculés séparément par actif.
+- Tests ciblés contre les mélanges de symboles et le look-ahead bias.
+
+## Résultats IT-04
+
+- Source Parquet exposée à dbt et lue par DuckDB.
+- Modèles `stg_market_indicators`, `int_market_indicators`, `dim_asset` et `fct_daily_market_indicators`.
+- 15 tests dbt réussis; aucune clé date-symbole en double.
+
+## Résultats IT-05
+
+- Une commande orchestre l’ingestion marché et FRED, la validation, la fusion, les indicateurs et `dbt build`.
+- Démonstration du 2025-01-01 au 2025-03-31 sur 10 actifs : 606 lignes marché, 61 observations FRED et 606 lignes dans les marts.
+- Deux exécutions successives produisent 606 lignes et 10 actifs, sans rejet ni doublon date-symbole.
+
 ## Architecture
 
 ```text
 Yahoo Finance + FRED
         |
         v
-Ingestion et métadonnées
+src/run_full_pipeline.py
         |
         v
-Validation des schémas et règles financières
+Ingestion marché et FRED
         |
         v
-Parquet brut et Parquet traité
+Validation, fusion temporelle et indicateurs
         |
         v
-Fusion temporelle rétrograde
+Parquet traité
         |
         v
-Table macro-market prête pour DuckDB/dbt
+DuckDB + dbt
+        |
+        v
+Staging -> Intermediate -> Marts
 ```
 
 ## Structure
 
 - `config/` : actifs suivis et paramètres.
-- `src/` : ingestion, validation, fusion et orchestration.
+- `src/` : ingestion, validation, fusion, calculs et orchestration.
 - `data/raw/` : données sources générées localement.
 - `data/processed/` : données traitées générées localement.
 - `data/quarantine/` : données rejetées.
-- `dbt_project/` : modèles SQL préparés pour DuckDB.
+- `dbt_project/` : sources, modèles SQL et tests dbt pour DuckDB.
 - `tests/` : tests unitaires et temporels.
 - `docs/` : itérations, tickets, décisions et preuves de validation.
 - `.github/workflows/` : validation automatisée prévue.
@@ -70,7 +91,8 @@ Table macro-market prête pour DuckDB/dbt
 
 ```powershell
 cd "D:\Data + IA + Finance\01_Pipeline_Donnees_Financieres"
-.\.venv\Scripts\Activate.ps1
+py -3.12 -m venv .venv
+\.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
@@ -84,23 +106,32 @@ DATA_END_DATE=
 
 ## Exécution
 
+Après avoir configuré `.env`, lancer tout le pipeline depuis la racine du dépôt :
+
 ```powershell
-python src/run_validation.py
-python src/run_fred_ingestion.py
-python src/run_macro_market_merge.py
+python src/run_full_pipeline.py
+```
+
+Cette commande lit `DATA_START_DATE` et `DATA_END_DATE` depuis l’environnement ou `.env`. Si `DATA_END_DATE` est vide, la date du jour est utilisée. Les contrôles peuvent également être exécutés séparément :
+
+```powershell
 python -m pytest -q
+dbt debug --project-dir dbt_project --profiles-dir dbt_project
+dbt build --project-dir dbt_project --profiles-dir dbt_project
 ```
 
 ## Tests actuels
 
-À la fin des itérations IT-01 et IT-02 :
+À la fin d’IT-05 :
 
-- 33 tests réussis.
+- 57 tests Python réussis.
+- 19 étapes dbt réussies lors de `dbt build` (4 modèles et 15 tests).
 - Tests des colonnes OHLC.
 - Tests des doublons et valeurs invalides.
 - Tests FRED avec valeurs manquantes.
 - Tests de fusion temporelle rétrograde.
 - Tests de préservation des lignes marché.
+- Tests d’orchestration, d’arrêt sur erreur et de répétition sans doublons.
 
 ## Sécurité et reproductibilité
 
@@ -108,13 +139,14 @@ python -m pytest -q
 - Les données brutes et traitées sont ignorées par Git.
 - Les secrets ne doivent jamais être ajoutés au dépôt.
 - Les données doivent être regénérées localement après le clonage.
+- La CI GitHub utilise des données synthétiques pour dbt et n’appelle pas les API externes.
+- Les Pull Requests vers `main` doivent passer le workflow GitHub Actions.
 
 ## Limites actuelles
 
-- Période historique limitée aux données de validation initiales.
-- Trois actifs testés pour la démonstration.
-- Une seule série macroéconomique FRED dans IT-02.
-- DuckDB, dbt, Power BI et l’automatisation CI restent à intégrer.
+- La démonstration documentée couvre une période de validation limitée; l’extension de l’historique doit être contrôlée selon les limites des sources.
+- Une seule série macroéconomique FRED (`DGS10`) est actuellement intégrée.
+- Power BI et une planification récurrente du pipeline restent hors périmètre.
 
 ## Suivi du projet
 
