@@ -2,8 +2,8 @@
 
 - **Date :** 2026-12-06
 - **Validateur :** Mohamed Aliou Diallo
-- **Version ou commit :** À compléter
-- **Statut final :** Validé techniquement; intégration en attente
+- **Version ou commit :** `4ae619d` (merge de la PR #7)
+- **Statut final :** Validé
 - **Issue GitHub :** [#3 - Orchestrer le pipeline financier de bout en bout](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/3)
 
 ## Livrables vérifiés
@@ -64,4 +64,4 @@ dbt build --project-dir dbt_project --profiles-dir dbt_project
 - [ ] Demander une correction
 - [ ] Conserver pour l'itération suivante
 
-Le commit et l'intégration de la branche restent à renseigner après la Pull Request IT-05.
+La PR #7 a été fusionnée dans `main` au commit `4ae619d` après réussite du check obligatoire `validate`.

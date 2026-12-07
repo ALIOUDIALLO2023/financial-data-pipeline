@@ -1,7 +1,7 @@
 # TICKET-IT05-001 - Orchestrer les étapes existantes
 
 - **Itération :** IT-05
-- **Statut :** Validé localement; intégration en attente
+- **Statut :** Validé
 - **Priorité :** Haute
 - **Dépendances :** IT-01 à IT-04 intégrées dans `main`
 - **Issue GitHub :** [#4 - Orchestrer les étapes existantes](https://github.com/ALIOUDIALLO2023/financial-data-pipeline/issues/4)
@@ -44,4 +44,4 @@ Créer un point d'entrée unique qui coordonne les modules d'ingestion, de valid
 
 ## Résultat de validation
 
-Validé localement le 2026-12-06 : 12 tests ciblés IT-05 et 57 tests dans la suite complète passent. L'exécution réelle confirme que dbt est résolu depuis l'environnement Python même si son dossier `Scripts` n'est pas dans le `PATH`.
+Validé le 2026-12-06 et intégré dans `main` via la PR #7 : 12 tests ciblés IT-05 et 57 tests dans la suite complète passent. L'exécution réelle confirme que dbt est résolu depuis l'environnement Python même si son dossier `Scripts` n'est pas dans le `PATH`.
