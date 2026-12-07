@@ -2,9 +2,14 @@ name: Financial Data Pipeline
 
 on:
   push:
+    branches:
+      - main
   pull_request:
   schedule:
     - cron: "0 14 * * 1-5"
+
+permissions:
+  contents: read
 
 jobs:
   validate:
@@ -17,3 +22,9 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q
+      - name: Create deterministic dbt input
+        run: python tests/fixtures/create_dbt_ci_fixture.py
+      - name: Check dbt and DuckDB connection
+        run: dbt debug --project-dir dbt_project --profiles-dir dbt_project
+      - name: Build dbt models and run data tests
+        run: dbt build --project-dir dbt_project --profiles-dir dbt_project
