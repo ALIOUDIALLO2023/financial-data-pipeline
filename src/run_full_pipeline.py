@@ -1,9 +1,13 @@
+import json
+import logging
 import os
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Callable, TypeVar
 
@@ -15,7 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.compute_indicators import compute_indicators
 from src.config import ASSETS_FILE, PROCESSED_DATA_DIR, QUARANTINE_DATA_DIR, RAW_DATA_DIR
-from src.export_market_data import export_market_data
+from src.export_market_data import export_market_data, summarize_market_quality
 from src.ingest_fred import RAW_FRED_DIRECTORY, run_fred_ingestion, validate_date_range
 from src.ingest_market_data import fetch_assets
 from src.load_assets import load_assets
@@ -23,10 +27,18 @@ from src.merge_macro_market import export_macro_market
 
 
 T = TypeVar("T")
+REPORTS_DIR = PROJECT_ROOT / "reports"
+LOGGER = logging.getLogger("financial_pipeline")
+LOGGER.addHandler(logging.NullHandler())
+LOGGER.propagate = False
 
 
 class PipelineStepError(RuntimeError):
     """Raised when a pipeline step fails, with the failing step identified."""
+
+    def __init__(self, message: str, step_name: str | None = None):
+        super().__init__(message)
+        self.step_name = step_name
 
 
 @dataclass(frozen=True)
@@ -40,10 +52,16 @@ class PipelineResult:
 
 
 def _run_step(step_name: str, operation: Callable[[], T]) -> T:
+    LOGGER.info("Starting step: %s", step_name)
     try:
-        return operation()
+        result = operation()
     except Exception as exc:
-        raise PipelineStepError(f"Pipeline step '{step_name}' failed: {exc}") from exc
+        LOGGER.error("Step failed: %s; error type: %s", step_name, type(exc).__name__)
+        raise PipelineStepError(
+            f"Pipeline step '{step_name}' failed: {exc}", step_name=step_name
+        ) from exc
+    LOGGER.info("Completed step: %s", step_name)
+    return result
 
 
 def _resolve_date_range(
@@ -102,6 +120,19 @@ def run_full_pipeline(
         "Validate and export market data",
         lambda: export_market_data(RAW_DATA_DIR / "daily_market_raw.parquet"),
     )
+    quality_report_path = REPORTS_DIR / "market_quality_latest.json"
+
+    def write_quality_report() -> None:
+        summary = summarize_market_quality(raw_market, market, quarantined)
+        summary["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
+        summary["requested_start_date"] = resolved_start
+        summary["requested_end_date"] = resolved_end
+        quality_report_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = quality_report_path.with_suffix(".json.tmp")
+        temporary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        temporary_path.replace(quality_report_path)
+
+    _run_step("Write market quality report", write_quality_report)
     fred = _run_step(
         "Ingest FRED data",
         lambda: run_fred_ingestion(resolved_start, resolved_end),
@@ -145,6 +176,7 @@ def run_full_pipeline(
         RAW_FRED_DIRECTORY / "dgs10.parquet",
         macro_market_path,
         indicators_path,
+        quality_report_path,
     ]
     if not quarantined.empty:
         output_paths.append(QUARANTINE_DATA_DIR / "daily_market_rejected.parquet")
@@ -161,10 +193,32 @@ def run_full_pipeline(
 
 def main() -> int:
     try:
-        result = run_full_pipeline()
-    except PipelineStepError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            REPORTS_DIR / "pipeline.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8"
+        )
+    except OSError:
+        print("ERROR: Cannot initialize pipeline log", file=sys.stderr)
         return 1
+    formatter = logging.Formatter("%(asctime)sZ %(levelname)s %(message)s")
+    formatter.converter = time.gmtime
+    handler.setFormatter(formatter)
+    LOGGER.addHandler(handler)
+    LOGGER.setLevel(logging.INFO)
+    LOGGER.info("Pipeline started")
+    try:
+        result = run_full_pipeline()
+        LOGGER.info("Pipeline completed")
+    except Exception as exc:
+        LOGGER.error("Pipeline failed; error type: %s", type(exc).__name__)
+        if isinstance(exc, PipelineStepError) and exc.step_name:
+            print(f"ERROR: Pipeline step '{exc.step_name}' failed", file=sys.stderr)
+        else:
+            print(f"ERROR: Pipeline failed ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        LOGGER.removeHandler(handler)
+        handler.close()
 
     print(f"market_rows={result.market_rows}")
     print(f"quarantined_rows={result.quarantined_rows}")

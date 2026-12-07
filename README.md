@@ -122,6 +122,24 @@ dbt debug --project-dir dbt_project --profiles-dir dbt_project
 dbt build --project-dir dbt_project --profiles-dir dbt_project
 ```
 
+## Exploitation et qualité
+
+Pour exécuter le pipeline puis sauvegarder ses résultats après succès :
+
+```powershell
+python src/run_operational_pipeline.py
+```
+
+Le rapport `reports/market_quality_latest.json` signale les lignes rejetées, doublons, jours ouvrés absents à examiner et variations quotidiennes d'au moins 20 %. Ces avertissements ne constituent pas une validation des calendriers boursiers. Le journal `reports/pipeline.log` indique les étapes et erreurs sans enregistrer le contenu des exceptions.
+
+Pour vérifier les deux sources réelles séparément de la CI :
+
+```powershell
+python src/check_sources.py
+```
+
+Le résultat est enregistré dans `reports/source_health_latest.json`. La planification Windows, les sauvegardes et les notifications locales sont décrites dans [docs/observabilite_et_sources.md](docs/observabilite_et_sources.md). Aucune tâche planifiée n'est créée automatiquement.
+
 ## Tests actuels
 
 À la fin d’IT-05 :
@@ -148,7 +166,7 @@ dbt build --project-dir dbt_project --profiles-dir dbt_project
 
 - La démonstration documentée couvre une période de validation limitée; l’extension de l’historique doit être contrôlée selon les limites des sources.
 - Une seule série macroéconomique FRED (`DGS10`) est actuellement intégrée.
-- Power BI et une planification récurrente du pipeline restent hors périmètre.
+- Power BI reste hors périmètre ; la planification Windows doit être configurée explicitement.
 
 ## Suivi du projet
 
