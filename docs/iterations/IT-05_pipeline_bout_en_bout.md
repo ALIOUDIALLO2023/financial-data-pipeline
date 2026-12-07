@@ -60,16 +60,16 @@ Permettre de régénérer les données et les tables analytiques du projet avec 
 
 ## Critères d'acceptation
 
-- [ ] Une commande documentée exécute toutes les étapes dans l'ordre défini.
-- [ ] L'orchestrateur réutilise les modules IT-01 à IT-04 sans dupliquer leur logique.
-- [ ] Un échec arrête immédiatement le pipeline et produit un message utile avec un code non nul.
-- [ ] Les appels yfinance et FRED peuvent être simulés aux frontières de l'orchestration.
-- [ ] Les tests automatisés n'utilisent ni réseau externe ni clé API.
-- [ ] Une exécution réussie produit les sorties attendues jusqu'aux marts DuckDB/dbt.
-- [ ] Une exécution répétée ne crée pas de doublons et remplace les sorties de manière cohérente.
-- [ ] `dbt debug`, `dbt build` et toute la suite pytest réussissent.
-- [ ] Le README décrit la configuration locale, les secrets et la commande unique.
-- [ ] Les données et artefacts générés restent ignorés par Git.
+- [x] Une commande documentée exécute toutes les étapes dans l'ordre défini.
+- [x] L'orchestrateur réutilise les modules IT-01 à IT-04 sans dupliquer leur logique.
+- [x] Un échec arrête immédiatement le pipeline et produit un message utile avec un code non nul.
+- [x] Les appels yfinance et FRED peuvent être simulés aux frontières de l'orchestration.
+- [x] Les tests automatisés n'utilisent ni réseau externe ni clé API.
+- [x] Une exécution réussie produit les sorties attendues jusqu'aux marts DuckDB/dbt.
+- [x] Une exécution répétée ne crée pas de doublons et remplace les sorties de manière cohérente.
+- [x] `dbt debug`, `dbt build` et toute la suite pytest réussissent.
+- [x] Le README décrit la configuration locale, les secrets et la commande unique.
+- [x] Les données et artefacts générés restent ignorés par Git.
 
 ## Tickets
 
