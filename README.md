@@ -85,16 +85,18 @@ Staging -> Intermediate -> Marts
 - `dbt_project/` : sources, modèles SQL et tests dbt pour DuckDB.
 - `tests/` : tests unitaires et temporels.
 - `docs/` : itérations, tickets, décisions et preuves de validation.
-- `.github/workflows/` : validation automatisée prévue.
+- `.github/workflows/` : validation automatisée GitHub Actions.
 
 ## Installation
 
 ```powershell
-cd "D:\Data + IA + Finance\01_Pipeline_Donnees_Financieres"
-py -3.12 -m venv .venv
-\.\.venv\Scripts\Activate.ps1
+cd "C:\Sauvegarde_D\Data + IA + Finance\01_Pipeline_Donnees_Financieres"
+py -3.12 -m venv ..\.venv
+..\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
+
+Adapter le chemin du dépôt si nécessaire. Si le lanceur `py` ne détecte pas Python 3.12, utiliser le chemin de son exécutable à la place, par exemple `& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv ..\.venv`.
 
 Créer un fichier `.env` à partir de `.env.example` et renseigner une clé FRED personnelle :
 
@@ -140,7 +142,7 @@ dbt build --project-dir dbt_project --profiles-dir dbt_project
 - Les secrets ne doivent jamais être ajoutés au dépôt.
 - Les données doivent être regénérées localement après le clonage.
 - La CI GitHub utilise des données synthétiques pour dbt et n’appelle pas les API externes.
-- Les Pull Requests vers `main` doivent passer le workflow GitHub Actions.
+- La CI s'exécute sur les pull requests, les changements de `main` et selon un calendrier.
 
 ## Limites actuelles
 
