@@ -142,21 +142,81 @@ def test_run_full_pipeline_stops_after_market_ingestion_failure(monkeypatch, tmp
     assert calls == ["assets", "market"]
 
 
-def test_run_full_pipeline_stops_after_dbt_debug_failure(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    ("function_name", "step_name", "call_name"),
+    [
+        ("export_market_data", "Validate and export market data", "validate_market"),
+        ("run_fred_ingestion", "Ingest FRED data", "fred"),
+        ("export_macro_market", "Merge market and FRED data", "merge"),
+        ("compute_indicators", "Calculate financial indicators", "indicators"),
+    ],
+)
+def test_run_full_pipeline_stops_after_stage_failure(
+    monkeypatch,
+    tmp_path,
+    function_name,
+    step_name,
+    call_name,
+):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    def fail_stage(*args, **kwargs):
+        calls.append(call_name)
+        raise RuntimeError("simulated stage failure")
+
+    monkeypatch.setattr(pipeline, function_name, fail_stage)
+
+    with pytest.raises(pipeline.PipelineStepError, match=step_name):
+        pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert calls[-1] == call_name
+    assert "debug" not in calls
+    assert "build" not in calls
+
+
+@pytest.mark.parametrize(
+    ("failed_command", "step_name"),
+    [
+        ("debug", "Run dbt debug"),
+        ("build", "Build dbt models and tests"),
+    ],
+)
+def test_run_full_pipeline_stops_after_dbt_failure(
+    monkeypatch,
+    tmp_path,
+    failed_command,
+    step_name,
+):
     calls = []
     install_pipeline_mocks(monkeypatch, tmp_path, calls)
 
     def fail_dbt_debug(command, cwd, check):
         calls.append(command[1])
-        raise pipeline.subprocess.CalledProcessError(1, command)
+        if command[1] == failed_command:
+            raise pipeline.subprocess.CalledProcessError(1, command)
 
     monkeypatch.setattr(pipeline.subprocess, "run", fail_dbt_debug)
 
-    with pytest.raises(pipeline.PipelineStepError, match="Run dbt debug"):
+    with pytest.raises(pipeline.PipelineStepError, match=step_name):
         pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
 
-    assert calls[-1] == "debug"
-    assert "build" not in calls
+    assert calls[-1] == failed_command
+
+
+def test_run_full_pipeline_repeated_run_overwrites_consistent_output(monkeypatch, tmp_path):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    first_result = pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+    first_output = pd.read_parquet(tmp_path / "processed" / "market_indicators.parquet")
+    second_result = pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+    second_output = pd.read_parquet(tmp_path / "processed" / "market_indicators.parquet")
+
+    assert first_result.indicator_rows == second_result.indicator_rows == 1
+    assert len(second_output) == 1
+    assert not second_output.duplicated(["date", "symbol"]).any()
+    pd.testing.assert_frame_equal(first_output, second_output)
 
 
 def test_run_full_pipeline_rejects_invalid_date_range_before_ingestion(monkeypatch, tmp_path):
