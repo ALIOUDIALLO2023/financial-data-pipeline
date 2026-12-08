@@ -159,6 +159,7 @@ def run_full_pipeline(
             [dbt_executable, "debug", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
             cwd=PROJECT_ROOT,
             check=True,
+            timeout=300,
         ),
     )
     _run_step(
@@ -167,6 +168,7 @@ def run_full_pipeline(
             [dbt_executable, "build", "--project-dir", "dbt_project", "--profiles-dir", "dbt_project"],
             cwd=PROJECT_ROOT,
             check=True,
+            timeout=900,
         ),
     )
 

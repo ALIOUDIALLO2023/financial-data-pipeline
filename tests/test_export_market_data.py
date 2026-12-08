@@ -102,3 +102,32 @@ def test_quality_summary_flags_duplicates_gaps_and_large_moves():
     assert summary["missing_weekdays_by_symbol"] == {"RY.TO": ["2025-01-03"]}
     assert summary["large_price_moves"][0]["symbol"] == "RY.TO"
     assert summary["large_price_moves"][0]["date"] == "2025-01-06"
+
+
+def test_validate_accepts_tiny_rounding_difference():
+    frame = valid_frame()
+    frame.loc[0, "high"] = 101.0
+    frame.loc[0, "close"] = 101.00000000000001
+    valid, invalid = validate_and_split(frame)
+
+    assert len(valid) == 2
+    assert invalid.empty
+
+
+def test_validate_accepts_tiny_low_rounding_difference():
+    frame = valid_frame()
+    frame.loc[0, "low"] = 100.00000000000001
+
+    valid, invalid = validate_and_split(frame)
+
+    assert len(valid) == 2
+    assert invalid.empty
+
+def test_validate_rejects_low_above_open():
+    frame = valid_frame()
+    frame.loc[0, "low"] = 100.1
+
+    valid, invalid = validate_and_split(frame)
+
+    assert len(valid) == 1
+    assert len(invalid) == 1

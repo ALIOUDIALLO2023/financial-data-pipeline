@@ -47,12 +47,17 @@ def validate_and_split(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]
     clean["volume"] = pd.to_numeric(clean["volume"], errors="coerce")
     invalid |= clean["volume"].isna() | ~np.isfinite(clean["volume"]) | clean["volume"].lt(0)
 
+    def superieur_ou_proche(premier, second):
+        return premier.ge(second) | np.isclose(
+            premier, second, rtol=1e-12, atol=0.0
+        )
+
     valid_ohlc = (
-        clean["high"].ge(clean["low"])
-        & clean["high"].ge(clean["open"])
-        & clean["high"].ge(clean["close"])
-        & clean["low"].le(clean["open"])
-        & clean["low"].le(clean["close"])
+        superieur_ou_proche(clean["high"], clean["low"])
+        & superieur_ou_proche(clean["high"], clean["open"])
+        & superieur_ou_proche(clean["high"], clean["close"])
+        & superieur_ou_proche(clean["open"], clean["low"])
+        & superieur_ou_proche(clean["close"], clean["low"])
     )
     invalid |= ~valid_ohlc
 

@@ -84,7 +84,7 @@ def install_pipeline_mocks(monkeypatch, tmp_path, calls):
         assert len(macro_market) == 1
         return macro_market.assign(simple_return=0.01)
 
-    def fake_subprocess_run(command, cwd, check):
+    def fake_subprocess_run(command, cwd, check, timeout=None):
         calls.append(command[1])
         assert command[0].lower().endswith(("dbt.exe", "dbt"))
         assert command[1:] == [
@@ -96,6 +96,8 @@ def install_pipeline_mocks(monkeypatch, tmp_path, calls):
         ]
         assert cwd == pipeline.PROJECT_ROOT
         assert check is True
+        assert timeout is not None
+        assert timeout > 0
 
     monkeypatch.setattr(pipeline, "fetch_assets", fake_fetch_assets)
     monkeypatch.setattr(pipeline, "export_market_data", fake_export_market_data)
@@ -199,8 +201,10 @@ def test_run_full_pipeline_stops_after_dbt_failure(
     calls = []
     install_pipeline_mocks(monkeypatch, tmp_path, calls)
 
-    def fail_dbt_debug(command, cwd, check):
+    def fail_dbt_debug(command, cwd, check, timeout=None):
         calls.append(command[1])
+        assert timeout is not None
+        assert timeout > 0
         if command[1] == failed_command:
             raise pipeline.subprocess.CalledProcessError(1, command)
 
@@ -210,6 +214,29 @@ def test_run_full_pipeline_stops_after_dbt_failure(
         pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
 
     assert calls[-1] == failed_command
+
+
+def test_run_full_pipeline_stops_after_dbt_timeout(
+    monkeypatch,
+    tmp_path,
+):
+    calls = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    def timeout_dbt(command, cwd, check, timeout=None):
+        calls.append(command[1])
+        raise pipeline.subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(pipeline.subprocess, "run", timeout_dbt)
+
+    with pytest.raises(
+        pipeline.PipelineStepError,
+        match="Run dbt debug",
+    ):
+        pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert calls[-1] == "debug"
+    assert "build" not in calls
 
 
 def test_run_full_pipeline_repeated_run_overwrites_consistent_output(monkeypatch, tmp_path):
@@ -292,3 +319,18 @@ def test_main_logs_failing_step_without_sensitive_exception(monkeypatch, capsys,
     assert "Ingest FRED data" in error_output
     assert "Step failed: Ingest FRED data; error type: RuntimeError" in log
     assert "api-key-in-error" not in error_output + log
+
+def test_dbt_commands_have_time_limits(monkeypatch, tmp_path):
+    calls = []
+    timeouts = []
+    install_pipeline_mocks(monkeypatch, tmp_path, calls)
+
+    def fake_dbt(command, cwd, check, timeout=None):
+        timeouts.append(timeout)
+
+    monkeypatch.setattr(pipeline.subprocess, "run", fake_dbt)
+
+    pipeline.run_full_pipeline("2025-01-01", "2025-01-31")
+
+    assert len(timeouts) == 2
+    assert all(timeout is not None and timeout > 0 for timeout in timeouts)
